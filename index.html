@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI로 일하는 방식이 바뀐다</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: #e0ddd6;
+    --accent: #1a6b3c;
+    --accent-soft: #e8f5ee;
+    --accent2: #1a4db5;
+    --accent2-soft: #e8eef8;
+    --accent3: #c94a1a;
+    --accent3-soft: #faeee8;
+    --text: #1a1a1a;
+    --text-muted: #888;
+    --text-dim: #555;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .deck { width: 100%; height: 100%; position: relative; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    padding: 52px 80px;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .slide.active { display: flex; }
+
+  .slide-cover {
+    background: #ffffff;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 80px 100px;
+  }
+
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .tag.blue { color: var(--accent2); }
+  .tag.orange { color: var(--accent3); }
+
+  h1 {
+    font-size: clamp(36px, 4.5vw, 58px);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -1.5px;
+    color: var(--text);
+  }
+  h1 .highlight { color: var(--accent); }
+
+  h2 {
+    font-size: clamp(26px, 2.9vw, 36px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.8px;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--text-dim);
+    margin-bottom: 22px;
+    line-height: 1.7;
+  }
+
+  .lead {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .lead strong { color: var(--text); }
+
+  /* Section label — prominent in-slide section divider */
+  .section-label {
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--accent);
+    display: inline-block;
+    letter-spacing: -0.2px;
+  }
+  .section-label.blue { border-bottom-color: var(--accent2); }
+  .section-label.orange { border-bottom-color: var(--accent3); }
+  .section-label.muted {
+    color: var(--text-dim);
+    border-bottom-color: var(--border);
+  }
+
+  .divider {
+    width: 36px; height: 3px;
+    background: var(--accent);
+    margin: 18px 0;
+    border-radius: 2px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 22px;
+    position: relative;
+  }
+  .card.accent { border-left: 4px solid var(--accent); }
+  .card.blue { border-left: 4px solid var(--accent2); }
+  .card.orange { border-left: 4px solid var(--accent3); }
+  .card.top-accent { border-top: 3px solid var(--accent); }
+  .card.top-blue { border-top: 3px solid var(--accent2); }
+
+  .card-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .card-label.blue { color: var(--accent2); }
+  .card-label.orange { color: var(--accent3); }
+  .card-label.muted { color: var(--text-muted); }
+
+  .card-title { font-size: 17px; font-weight: 800; margin-bottom: 6px; color: var(--text); line-height: 1.35; letter-spacing: -0.2px; }
+  .card-desc { font-size: 14px; color: var(--text-dim); line-height: 1.7; }
+
+  /* Grids */
+  .grid { display: grid; gap: 12px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  /* Items */
+  .item-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+  }
+  .item-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-top: 7px;
+    flex-shrink: 0;
+  }
+  .item-dot.blue { background: var(--accent2); }
+  .item-dot.orange { background: var(--accent3); }
+  .item-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; color: var(--text); letter-spacing: -0.2px; }
+  .item-desc { font-size: 13.5px; color: var(--text-dim); line-height: 1.7; }
+
+  /* Compare */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .compare-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 22px;
+  }
+  .compare-box.bad { background: #fafaf8; }
+  .compare-box.good { border-color: var(--accent); background: #f2f8f4; }
+  .compare-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .compare-label.bad { color: var(--text-muted); }
+  .compare-label.good { color: var(--accent); }
+  .compare-text { font-size: 14px; line-height: 1.75; color: var(--text-dim); }
+  .compare-text.good { color: var(--text); }
+
+  /* Big point */
+  .big-point {
+    font-size: clamp(18px, 2vw, 23px);
+    font-weight: 800;
+    line-height: 1.4;
+    margin-bottom: 18px;
+    color: var(--text);
+    letter-spacing: -0.4px;
+  }
+  .big-point .em { color: var(--accent); font-style: normal; }
+  .big-point .em2 { color: var(--accent2); font-style: normal; }
+  .big-point .em3 { color: var(--accent3); font-style: normal; }
+
+  /* Code block */
+  .code-block {
+    background: #1e1e1e;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12.5px;
+    color: #7ec8a0;
+    line-height: 1.85;
+  }
+  .code-comment { color: #777; }
+  .code-block .h { color: #ffb86c; }
+  .code-block .k { color: #e0a0ff; }
+  .code-block .u { color: #fff; }
+  .code-block .y { color: #f7d774; }
+
+  /* Two col */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .two-col.tight { gap: 22px; }
+
+  /* Flow */
+  .flow-steps { display: flex; flex-direction: column; }
+  .flow-step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .flow-step:last-child { border-bottom: none; }
+  .step-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    padding-top: 3px;
+    flex-shrink: 0;
+    width: 24px;
+    font-weight: 700;
+  }
+  .step-num.blue { color: var(--accent2); }
+  .step-title { font-size: 14.5px; font-weight: 800; margin-bottom: 3px; color: var(--text); letter-spacing: -0.2px; }
+  .step-desc { font-size: 13px; color: var(--text-dim); line-height: 1.65; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11.5px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .badge.green { background: var(--accent-soft); color: var(--accent); border: 1px solid #b8dfc8; }
+  .badge.blue { background: var(--accent2-soft); color: var(--accent2); border: 1px solid #b0c4e8; }
+  .badge.orange { background: var(--accent3-soft); color: var(--accent3); border: 1px solid #e8c4b0; }
+
+  /* Part header */
+  .part-header {
+    background: var(--text);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .part-header h1 { color: #fff; }
+  .part-header p { color: rgba(255,255,255,0.6); font-size: 16px; line-height: 1.7; margin-top: 14px; max-width: 600px; }
+  .part-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: rgba(255,255,255,0.35);
+    margin-bottom: 16px;
+  }
+
+  /* Case num bg */
+  .case-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 96px;
+    font-weight: 700;
+    color: rgba(0,0,0,0.04);
+    position: absolute;
+    top: 32px; right: 60px;
+    line-height: 1;
+    user-select: none;
+  }
+
+  /* Highlight boxes */
+  .highlight-box {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .highlight-box.green { background: var(--accent-soft); border: 1px solid #c0deca; color: var(--text); }
+  .highlight-box.blue { background: var(--accent2-soft); border: 1px solid #b8c8e8; color: var(--text); }
+  .highlight-box.orange { background: var(--accent3-soft); border: 1px solid #e8c8b8; color: var(--text); }
+  .highlight-box.neutral { background: var(--surface2); border: 1px solid var(--border); color: var(--text-dim); }
+
+  /* Tables */
+  table.t {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    font-size: 13.5px;
+  }
+  table.t th, table.t td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.55;
+    vertical-align: top;
+  }
+  table.t th {
+    background: var(--surface2);
+    font-weight: 700;
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  table.t tr:last-child td { border-bottom: none; }
+  table.t td strong { color: var(--text); }
+  table.t td { color: var(--text-dim); }
+
+  /* === Visualization-specific styles === */
+
+  /* VIZ-1: Token probability bars */
+  .token-pred {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  .token-prompt {
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: 8px;
+  }
+  .token-prompt .blank { color: var(--accent); font-weight: 700; }
+  .token-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .token-word {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    width: 90px;
+    color: var(--text);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .token-fill {
+    height: 18px;
+    background: var(--accent);
+    border-radius: 4px;
+    position: relative;
+  }
+  .token-fill.dim { background: #bdd6c5; }
+  .token-fill.dimmer { background: #d8e6dc; }
+  .token-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    width: 44px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* VIZ-2: Timeline */
+  .timeline {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+  .timeline-bar {
+    position: relative;
+    height: 60px;
+    margin: 16px 0 8px 0;
+  }
+  .timeline-track {
+    position: absolute;
+    top: 26px;
+    left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(to right, var(--accent) 0%, var(--accent) 55%, var(--border) 55%, var(--border) 100%);
+    border-radius: 3px;
+  }
+  .timeline-mark {
+    position: absolute;
+    top: 18px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+  }
+  .timeline-mark.muted { border-color: var(--text-muted); }
+  .timeline-label {
+    position: absolute;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    top: 0;
+    text-align: center;
+    transform: translateX(-50%);
+    width: 110px;
+  }
+  .timeline-sub {
+    position: absolute;
+    top: 46px;
+    font-size: 11px;
+    color: var(--text-muted);
+    transform: translateX(-50%);
+    width: 110px;
+    text-align: center;
+  }
+  .timeline-unknown {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    width: 45%;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding-top: 30px;
+    border-top: 2px dashed var(--text-muted);
+    border-radius: 4px;
+  }
+
+  /* VIZ-4: Memory diagram */
+  .memory-viz {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    gap: 14px;
+  }
+  .session-box {
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px 16px;
+    position: relative;
+  }
+  .session-box::before {
+    content: 'SESSION';
+    position: absolute;
+    top: -10px; left: 14px;
+    background: var(--bg);
+    padding: 0 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .ctx-window {
+    background: var(--accent2-soft);
+    border: 1.5px dashed var(--accent2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 6px 0;
+    font-size: 12px;
+    color: var(--accent2);
+    font-family: 'Space Mono', monospace;
+    text-align: center;
+  }
+  .msg-bubble {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin: 4px 0;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .msg-bubble.faded { opacity: 0.35; }
+  .msg-bubble.fading { opacity: 0.6; }
+  .memory-box {
+    background: var(--accent3-soft);
+    border: 2px dashed var(--accent3);
+    border-radius: 12px;
+    padding: 14px 16px;
+    position: relative;
+  }
+  .memory-box::before {
+    content: 'MEMORY';
+    position: absolute;
+    top: -10px; left: 14px;
+    background: var(--bg);
+    padding: 0 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent3);
+    letter-spacing: 2px;
+  }
+  .memory-note {
+    font-size: 12px;
+    color: var(--accent3);
+    line-height: 1.6;
+  }
+
+  /* VIZ-6: 4-stage evolution */
+  .stages {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .stage {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 14px;
+    position: relative;
+  }
+  .stage-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+  .stage-name {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 4px 0 8px 0;
+    color: var(--text);
+  }
+  .stage-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+  .stage-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+  .stage-bar {
+    position: absolute;
+    top: 0; left: 0;
+    height: 4px;
+    border-radius: 10px 10px 0 0;
+  }
+  .stage-1 .stage-bar { width: 25%; background: var(--accent); }
+  .stage-2 .stage-bar { width: 50%; background: var(--accent); }
+  .stage-3 .stage-bar { width: 75%; background: var(--accent2); }
+  .stage-4 .stage-bar { width: 100%; background: var(--accent3); }
+
+  /* VIZ-8: GUI vs CLI mock */
+  .screen-mock {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    margin-top: 10px;
+  }
+  .screen-bar {
+    background: var(--surface2);
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .screen-dot { width: 8px; height: 8px; border-radius: 50%; background: #d0cdc6; }
+  .screen-dot.r { background: #e88080; }
+  .screen-dot.y { background: #e8c878; }
+  .screen-dot.g { background: #88c890; }
+  .screen-body { padding: 12px; min-height: 90px; }
+  .screen-body.gui { background: #fff; }
+  .screen-body.gui .gui-btn {
+    display: inline-block;
+    padding: 4px 10px;
+    background: var(--accent2-soft);
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    border-radius: 4px;
+    font-size: 10px;
+    margin: 2px;
+  }
+  .screen-body.cli { background: #1e1e1e; color: #7ec8a0; }
+  .screen-body.cli .prompt { color: #ffb86c; }
+  .screen-body.cli .out { color: #aaa; }
+
+  /* VIZ-9: MCP hub */
+  .mcp-hub {
+    position: relative;
+    height: 250px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .mcp-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90px; height: 90px;
+    background: var(--text);
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    z-index: 2;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+  .mcp-node {
+    position: absolute;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 24px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    z-index: 2;
+  }
+  .mcp-line {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 100px;
+    height: 2px;
+    background: var(--border);
+    transform-origin: 0 50%;
+    z-index: 1;
+  }
+
+  /* VIZ-11: Agent loop */
+  .agent-loop {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 320px;
+    margin: 0 auto;
+  }
+  .loop-node {
+    position: absolute;
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2.5px solid var(--accent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .loop-node .lstep {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .loop-node.n1 { top: 0; left: 50%; transform: translateX(-50%); }
+  .loop-node.n2 { bottom: 12%; right: 0; }
+  .loop-node.n3 { bottom: 12%; left: 0; }
+  .loop-arrow {
+    position: absolute;
+    font-size: 24px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .loop-arrow.a1 { top: 22%; right: 18%; }
+  .loop-arrow.a2 { bottom: 8%; left: 50%; transform: translateX(-50%); }
+  .loop-arrow.a3 { top: 22%; left: 18%; }
+
+  /* Dialog box (for chat examples) */
+  .dialog {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13.5px;
+    line-height: 1.75;
+  }
+  .dialog .me {
+    color: var(--accent2);
+    font-weight: 700;
+  }
+  .dialog .ai {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .dialog .msg {
+    margin-bottom: 8px;
+    color: var(--text-dim);
+  }
+  .dialog .msg:last-child { margin-bottom: 0; }
+
+  /* Roadmap timeline */
+  .roadmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .week {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 16px;
+    border-top: 3px solid var(--accent);
+  }
+  .week-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .week-emoji { font-size: 22px; margin-bottom: 4px; }
+  .week-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .week-desc { font-size: 12.5px; color: var(--text-dim); line-height: 1.65; }
+
+  /* Navigation */
+  .progress {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--border);
+    z-index: 100;
+  }
+  .progress-bar { height: 100%; background: var(--accent); transition: width 0.3s ease; }
+
+  .slide-counter {
+    position: fixed;
+    bottom: 18px; right: 28px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    z-index: 100;
+  }
+
+  .nav {
+    position: fixed;
+    bottom: 22px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 10px;
+    z-index: 100;
+  }
+  .nav-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--text-dim);
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Mindset card with emoji header */
+  .mind-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .mind-card.accent { border-left: 4px solid var(--accent); }
+  .mind-card.blue { border-left: 4px solid var(--accent2); }
+  .mind-card.orange { border-left: 4px solid var(--accent3); }
+  .mind-card.dark { border-left: 4px solid var(--text); }
+  .mind-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .mind-emoji { font-size: 28px; flex-shrink: 0; }
+  .mind-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+  }
+  .mind-title { font-size: 16px; font-weight: 800; color: var(--text); line-height: 1.3; }
+  .mind-desc { font-size: 13.5px; color: var(--text-dim); line-height: 1.75; }
+  .mind-desc strong { color: var(--text); }
+
+  /* Decision tree */
+  .dtree { display: flex; flex-direction: column; gap: 4px; }
+  .dt-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .dt-q {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1.5px solid var(--accent);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .dt-q-num {
+    background: var(--accent);
+    color: #fff;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    flex-shrink: 0;
+    letter-spacing: 1px;
+  }
+  .dt-q-text {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  .dt-no {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    background: #fafaf8;
+    border: 1px dashed var(--text-muted);
+    border-radius: 10px;
+    padding: 8px 14px;
+    min-width: 180px;
+    max-width: 220px;
+  }
+  .dt-no-arrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .dt-no-text {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+  .dt-yes {
+    align-self: center;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 0;
+    letter-spacing: 1px;
+  }
+  .dt-final {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  /* Task split visualization */
+  .split-chain {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+  }
+  .split-big {
+    background: var(--text);
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .split-arrow {
+    text-align: center;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+  .split-items {
+    background: var(--surface2);
+    padding: 10px 14px;
+    border-radius: 6px;
+    line-height: 1.85;
+    font-size: 12.5px;
+    color: var(--text-dim);
+  }
+  .split-items .det { color: var(--accent2); font-weight: 700; }
+  .split-items .non { color: var(--accent3); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- 1. 커버 -->
+  <div class="slide slide-cover active">
+    <h1>AI를 통해 바뀌는<br><span class="highlight">업무 스타일</span></h1>
+    <div class="divider"></div>
+    <p style="font-size: 16px; color: var(--text-dim); margin-top: 12px; max-width: 480px; line-height: 1.7;">
+      AI가 어떻게 동작하는지부터, 실제로 어디까지 만들 수 있는지까지<br>
+      비개발자도 이해할 수 있게 정리한 자료
+    </p>
+    <div style="margin-top: 28px; display:flex; gap: 10px; flex-wrap: wrap;">
+      <span class="badge green" style="font-size: 13px; padding: 8px 16px; letter-spacing: 1px;">1부 — 개념 이해</span>
+      <span class="badge blue" style="font-size: 13px; padding: 8px 16px; letter-spacing: 1px;">2부 — 실전 케이스</span>
+      <span class="badge orange" style="font-size: 13px; padding: 8px 16px; letter-spacing: 1px;">마무리 — 첫걸음</span>
+    </div>
+  </div>
+
+  <!-- 2. 목차 -->
+  <div class="slide">
+    <div class="tag">INDEX</div>
+    <h2>오늘 다룰 내용</h2>
+    <div class="grid grid-3" style="gap: 14px;">
+      <div class="card top-accent" style="padding: 22px 22px;">
+        <div class="card-label" style="font-size: 11px; letter-spacing: 3px; margin-bottom: 10px;">1부 · 개념</div>
+        <div class="card-title" style="font-size: 18px; margin-bottom: 12px;">AI를 제대로 쓰려면 알아야 할 것들</div>
+        <div class="card-desc" style="line-height: 1.9; font-size: 13.5px;">
+          LLM 원리 + 멀티모달<br>
+          학습 마감일 · 환각 · 보안<br>
+          AI의 기억 구조<br>
+          프롬프트 4요소<br>
+          4단계 진화 — 채팅→프로젝트→CLI→에이전트<br>
+          MCP · Skill · CLAUDE.md
+        </div>
+      </div>
+      <div class="card top-blue" style="padding: 22px 22px;">
+        <div class="card-label blue" style="font-size: 11px; letter-spacing: 3px; margin-bottom: 10px;">2부 · 케이스</div>
+        <div class="card-title" style="font-size: 18px; margin-bottom: 12px;">실제로 어디까지 가능한가</div>
+        <div class="card-desc" style="line-height: 1.9; font-size: 13.5px;">
+          ① 정형 문서 자동화 (월간 품의)<br>
+          ② LLM Wiki — Karpathy 패턴<br>
+          ③ 주간 업무 운영 (본인 케이스)<br>
+          ④ 대시보드 + 공개 URL 공유<br>
+          ⑤ 크롬 확장 만들기<br>
+          ⑥ 비개발자가 서비스 만들기
+        </div>
+      </div>
+      <div class="card" style="padding: 22px 22px; border-top: 3px solid var(--accent3);">
+        <div class="card-label orange" style="font-size: 11px; letter-spacing: 3px; margin-bottom: 10px;">마무리</div>
+        <div class="card-title" style="font-size: 18px; margin-bottom: 12px;">마인드셋 & 첫걸음</div>
+        <div class="card-desc" style="line-height: 1.9; font-size: 13.5px;">
+          AI 시대 마인드셋 4가지<br>
+          쪼개고 분류 + 3가지 질문<br>
+          MVP로 시작 — 투머치 금지<br>
+          지금부터 할 3가지 액션
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PART 01 헤더 -->
+  <div class="slide part-header">
+    <div class="part-num">— PART 01 —</div>
+    <h1>AI와 일하기 위해<br><span style="color:#6fcf97">알아야 할 것들</span></h1>
+    <p>AI한테 일 잘 시키려면 AI가 어떻게 동작하는지부터.<br>"왜 이게 되는지"를 알면 "어디까지 되는지"가 보인다.</p>
+  </div>
+
+  <!-- 4. AI = 정교한 자동완성 -->
+  <div class="slide">
+    <div class="tag">1-1 · AI가 동작하는 원리</div>
+    <h2>AI(LLM) = 정교한 자동완성</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          AI는 <em class="em">"다음에 올 단어"</em>를<br>확률로 골라내는 기계다
+        </div>
+        <p class="lead">
+          폰 키보드의 자동완성과 본질은 같다. 다만 규모가 훨씬 크다.
+          인터넷의 책·논문·웹·코드 등 <strong>수천억 문장</strong>을 학습해
+          "이 문맥엔 이 단어가 올 확률이 높다"는 패턴을 익혔다.
+        </p>
+        <p class="lead" style="margin-top: 8px;">
+          한 단어씩 골라 이어붙이며 문장을 만든다.
+          <strong>정답을 "검색"하는 게 아니라 "생성"한다.</strong>
+        </p>
+        <div class="highlight-box green" style="margin-top: 12px;">
+          💡 이 원리 하나만 알면 환각·맥락·프롬프트 모든 게 자연스럽게 풀린다.
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">VIZ — 다음 단어 예측</div>
+        <div class="token-pred">
+          <div class="token-prompt">"오늘 점심은 <span class="blank">_____</span>"</div>
+          <div class="token-bar">
+            <span class="token-word">김밥</span>
+            <div class="token-fill" style="width: 75%;"></div>
+            <span class="token-pct">42%</span>
+          </div>
+          <div class="token-bar">
+            <span class="token-word">국밥</span>
+            <div class="token-fill" style="width: 50%;"></div>
+            <span class="token-pct">28%</span>
+          </div>
+          <div class="token-bar">
+            <span class="token-word">샐러드</span>
+            <div class="token-fill dim" style="width: 30%;"></div>
+            <span class="token-pct">17%</span>
+          </div>
+          <div class="token-bar">
+            <span class="token-word">치킨</span>
+            <div class="token-fill dim" style="width: 16%;"></div>
+            <span class="token-pct">9%</span>
+          </div>
+          <div class="token-bar">
+            <span class="token-word">…</span>
+            <div class="token-fill dimmer" style="width: 8%;"></div>
+            <span class="token-pct">4%</span>
+          </div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 10px; text-align: center; font-family: 'Space Mono', monospace;">→ 확률대로 하나 고르고 이걸 무한 반복</div>
+        </div>
+        <div style="margin-top: 12px; font-size: 12.5px; color: var(--text-dim);">
+          <strong style="color: var(--text);">대표 LLM</strong> &nbsp;
+          <span class="badge green">Claude</span>
+          <span class="badge blue">ChatGPT</span>
+          <span class="badge orange">Gemini</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 멀티모달 (NEW) -->
+  <div class="slide">
+    <div class="tag">1-1 · AI가 동작하는 원리</div>
+    <h2>멀티모달 — 텍스트뿐만이 아니다</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          요즘 AI는 텍스트만 받지 않는다<br>
+          <em class="em">이미지·음성·파일</em>도 다 처리한다
+        </div>
+        <p class="lead" style="margin-bottom: 10px;">
+          비개발자한테 가장 와닿는 활용: <strong>"종이를 디지털로"</strong> —
+          사진·녹음·PDF를 던지면 텍스트로 정리해준다. 이거 하나만 써도 시간이 엄청 아껴진다.
+        </p>
+        <table class="t">
+          <tr><th>모델</th><th>이미지</th><th>음성</th><th>문서</th><th>동영상</th></tr>
+          <tr><td><strong>ChatGPT</strong></td><td>✓</td><td>✓</td><td>✓</td><td>—</td></tr>
+          <tr><td><strong>Claude</strong></td><td>✓</td><td>—</td><td>✓</td><td>—</td></tr>
+          <tr><td><strong>Gemini</strong></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+        </table>
+        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 8px;">* 플랜·시점에 따라 차이 있음. Claude도 외부 도구로 음성 보완 가능.</div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">4가지 입력 형태와 활용</div>
+        <div class="item-list">
+          <div class="item" style="padding: 12px 16px;">
+            <div style="font-size: 22px; flex-shrink: 0;">📷</div>
+            <div>
+              <div class="item-title">이미지</div>
+              <div class="item-desc">영수증 사진 → 가계부 / 차트 사진 → 수치 추출 / 손글씨 → 텍스트 / 디자인 시안 → 피드백</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 16px;">
+            <div style="font-size: 22px; flex-shrink: 0;">🎤</div>
+            <div>
+              <div class="item-title">음성</div>
+              <div class="item-desc">1시간 회의 녹음 → 요약 + 액션 아이템 / 음성으로 대화 / 강의 받아쓰기</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 16px;">
+            <div style="font-size: 22px; flex-shrink: 0;">📄</div>
+            <div>
+              <div class="item-title">문서 (PDF · Word · Excel)</div>
+              <div class="item-desc">30p 계약서 → 위험 조항 추출 / 논문 요약 / 엑셀 데이터 분석</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 16px;">
+            <div style="font-size: 22px; flex-shrink: 0;">🎬</div>
+            <div>
+              <div class="item-title">동영상 (일부 모델)</div>
+              <div class="item-desc">강의 영상 요약 / 행동·장면 분석. Gemini 등이 지원</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Knowledge Cutoff -->
+  <div class="slide">
+    <div class="tag">1-1 · AI가 동작하는 원리</div>
+    <h2>AI의 한계 ① — 학습 마감일 (Knowledge Cutoff)</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          AI는 <em class="em">학습된 시점까지의 지식만</em> 안다
+        </div>
+        <p class="lead">
+          AI를 학습시키는 건 GPU 수천 대를 수개월 돌리는 거대한 작업.
+          그래서 출시된 AI는 <strong>학습이 이미 끝난 상태</strong>로 우리에게 온다.
+        </p>
+        <div class="compare-box bad" style="margin-top: 10px; padding: 14px 18px;">
+          <div class="compare-label bad">❌ 흔한 오해</div>
+          <div class="compare-text" style="font-size: 13.5px;">
+            "내가 자주 쓰면 AI가 점점 똑똑해지겠지?"<br>
+            → 우리 대화는 AI 학습에 안 쓰인다.<br>
+            AI는 새 모델이 나올 때만 똑똑해진다.
+          </div>
+        </div>
+        <div class="highlight-box green" style="margin-top: 10px;">
+          💡 <strong>해결</strong>: 최신 정보가 필요할 땐 <strong>웹 검색 기능</strong>을 켠다 (Claude Web Search, ChatGPT Search).
+          → AI가 인터넷에서 지금 찾아서 답한다.
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">VIZ — 시간선</div>
+        <div class="timeline">
+          <div style="font-size: 13px; color: var(--text-dim); margin-bottom: 4px;">Claude 최신 모델 기준</div>
+          <div class="timeline-bar">
+            <div class="timeline-track"></div>
+            <div class="timeline-label" style="left: 10%;">학습 시작</div>
+            <div class="timeline-mark" style="left: 10%; transform: translateX(-50%);"></div>
+            <div class="timeline-sub" style="left: 10%;">2024년대 초</div>
+
+            <div class="timeline-label" style="left: 55%;">학습 완료</div>
+            <div class="timeline-mark" style="left: 55%; transform: translateX(-50%);"></div>
+            <div class="timeline-sub" style="left: 55%;">2025년 초</div>
+
+            <div class="timeline-label muted" style="left: 92%; color: var(--text-muted);">오늘</div>
+            <div class="timeline-mark muted" style="left: 92%; transform: translateX(-50%);"></div>
+            <div class="timeline-sub" style="left: 92%;">2026년</div>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-top: 18px; font-size: 12px; font-family: 'Space Mono', monospace;">
+            <span style="color: var(--accent);">✓ 알고 있는 구간</span>
+            <span style="color: var(--text-muted);">✗ 모르는 구간</span>
+          </div>
+        </div>
+        <div class="highlight-box blue" style="margin-top: 12px;">
+          ⚡ <strong>알아두기</strong>: AI가 "지금 미국 대통령은?" 같은 질문에 자신 있게 틀린 답을 할 수도 있다. 의심되면 검색 기능을 켜고 다시 물어라.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 환각 (Hallucination) -->
+  <div class="slide">
+    <div class="tag">1-1 · AI가 동작하는 원리</div>
+    <h2>AI의 한계 ② — 환각 (Hallucination)</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          AI는 <em class="em3">모르는 것도<br>자신있게 만들어낸다</em>
+        </div>
+        <p class="lead">
+          AI는 "정답을 검증"하지 않는다. 그저 "그럴듯한 다음 단어"를 이어붙일 뿐이다.
+          그래서 학습 데이터에 없거나 헷갈리는 부분도 <strong>"있을 법한 답"</strong>을 자신있게 생성한다.
+        </p>
+        <div class="card orange" style="margin-top: 8px;">
+          <div class="card-label orange">실제 환각 예시</div>
+          <table class="t" style="margin-top: 6px; border: none;">
+            <tr><td style="padding: 6px 4px;"><strong>📚 가짜 책 추천</strong></td><td style="padding: 6px 4px;">존재하지 않는 책 제목·저자</td></tr>
+            <tr><td style="padding: 6px 4px;"><strong>⚖️ 가짜 법 조항</strong></td><td style="padding: 6px 4px;">"관세법 제87조 ③항…" → 없는 조항</td></tr>
+            <tr><td style="padding: 6px 4px;"><strong>💻 가짜 함수명</strong></td><td style="padding: 6px 4px;">없는 라이브러리 함수 추천</td></tr>
+            <tr><td style="padding: 6px 4px;"><strong>👤 잘못된 인물 정보</strong></td><td style="padding: 6px 4px;">실제 인물의 그럴듯한 거짓 약력</td></tr>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">환각 줄이는 4가지 방법</div>
+        <div class="item-list">
+          <div class="item" style="padding: 12px 16px;">
+            <div class="item-dot orange"></div>
+            <div>
+              <div class="item-title">① 근거를 같이 요구</div>
+              <div class="item-desc">"출처·조항 번호도 함께 알려줘"라고 명시</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 16px;">
+            <div class="item-dot orange"></div>
+            <div>
+              <div class="item-title">② 모르면 모른다고 답하도록 지시</div>
+              <div class="item-desc">시스템 프롬프트에 "확실하지 않으면 추측하지 말고 모른다고 답해" 추가</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 16px;">
+            <div class="item-dot orange"></div>
+            <div>
+              <div class="item-title">③ 중요한 답은 직접 검증</div>
+              <div class="item-desc">이름·숫자·법조항·코드는 반드시 사람이 확인</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 16px;">
+            <div class="item-dot orange"></div>
+            <div>
+              <div class="item-title">④ AI 답은 항상 "초안"으로</div>
+              <div class="item-desc">최종 검토는 사람이 한다는 원칙을 유지</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. 보안과 프라이버시 (NEW) -->
+  <div class="slide">
+    <div class="tag orange">1-1 · AI가 동작하는 원리</div>
+    <h2>보안과 프라이버시 — 뭘 입력해도 되나?</h2>
+    <p class="lead" style="margin-bottom: 12px;">
+      비개발자가 가장 자주 묻는 질문: <strong>"내가 입력한 내용이 어디 가나? 회사 비밀 입력해도 되나?"</strong>
+    </p>
+    <div class="two-col tight">
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">내 대화는 어디로 가나</div>
+        <table class="t">
+          <tr><th>플랜</th><th>학습에 쓰이나?</th><th>사람이 보나?</th></tr>
+          <tr><td><strong>무료 플랜</strong></td><td>쓰일 수 있음</td><td>안전 점검 시 검토</td></tr>
+          <tr><td><strong>개인 유료</strong> (Pro/Plus)</td><td>보통 안 씀 (옵션)</td><td>신고된 경우만</td></tr>
+          <tr><td><strong>기업용</strong> (Team/Enterprise)</td><td style="color: var(--accent); font-weight: 700;">절대 안 씀</td><td>안 봄, 격리</td></tr>
+          <tr><td><strong>API 직접 호출</strong></td><td>안 씀 (옵션)</td><td>안 봄</td></tr>
+        </table>
+        <div class="highlight-box neutral" style="margin-top: 10px; font-size: 12.5px;">
+          📌 <strong>Claude</strong>는 기본적으로 사용자 대화를 학습에 안 쓴다. <strong>ChatGPT</strong>는 무료/Plus는 기본 켜져 있어서 끄는 게 안전.
+        </div>
+        <div class="section-label muted" style="margin-top: 14px; margin-bottom: 6px;">⚙️ 안전 설정 (지금 바로)</div>
+        <div style="font-size: 12.5px; line-height: 1.85; color: var(--text-dim);">
+          <strong>ChatGPT</strong> · Settings → Data Controls → "Improve the model for everyone" OFF<br>
+          <strong>Claude</strong> · 기본 OFF 상태 (확인만)<br>
+          둘 다 대화 이력(history) 끄기 옵션도 있음
+        </div>
+      </div>
+      <div>
+        <div class="compare-box bad" style="margin-bottom: 10px; padding: 14px 16px;">
+          <div class="compare-label bad">❌ 절대 입력 금지</div>
+          <div class="compare-text" style="font-size: 13px; line-height: 1.9;">
+            · 비밀번호, OTP, 인증 코드<br>
+            · 주민번호, 카드번호, 계좌번호<br>
+            · 신원 드러난 의료·법률 자료<br>
+            · 회사 영업비밀, 미공개 재무·인사
+          </div>
+        </div>
+        <div class="compare-box" style="padding: 14px 16px; border-color: var(--accent3); background: #fff8f3;">
+          <div class="compare-label" style="color: var(--accent3); font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 2px; margin-bottom: 10px;">⚠️ 신중하게 (가명화 추천)</div>
+          <div class="compare-text" style="font-size: 13px; line-height: 1.9;">
+            · 실명 → "A씨", "B씨"<br>
+            · 회사명 → "○○사", "거래처 X"<br>
+            · 구체적 금액 → 비율·범위로
+          </div>
+        </div>
+        <div class="compare-box good" style="margin-top: 10px; padding: 14px 16px;">
+          <div class="compare-label good">✓ 회사에서 쓸 때</div>
+          <div class="compare-text good" style="font-size: 13px; line-height: 1.9;">
+            · 가능하면 <strong>기업용 플랜</strong> (Team/Enterprise) — 데이터 격리 보장<br>
+            · 또는 API + 사내 시스템<br>
+            · 회사 보안 정책 먼저 확인
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. AI는 어떻게 기억하나 -->
+  <div class="slide">
+    <div class="tag">1-2 · AI의 기억 구조</div>
+    <h2>AI는 어떻게 기억하나</h2>
+    <p class="lead" style="margin-bottom: 14px;">
+      AI는 사람 같은 "장기 기억"이 없다. <strong>매번 그 대화 안에서만</strong> 기억한다. 세 가지 개념을 구분하면 헷갈리지 않는다.
+    </p>
+    <div class="two-col tight">
+      <div class="item-list">
+        <div class="item">
+          <div class="item-dot"></div>
+          <div>
+            <div class="item-title">🟢 세션 (Session) — 대화창 하나</div>
+            <div class="item-desc">새 대화창 = AI는 처음 만나는 상태. 창을 닫으면 그 대화의 모든 맥락이 사라진다. 그래서 매번 "안녕, 나는 ~야"를 반복하게 된다.</div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-dot blue"></div>
+          <div>
+            <div class="item-title">🔵 컨텍스트 윈도우 — 한 번에 볼 수 있는 양</div>
+            <div class="item-desc">AI가 답할 때 참고하는 텍스트의 양. <strong>토큰</strong> 단위로 잰다 (한글 1자 ≈ 약 2토큰). 최신 Claude는 100만 토큰(책 ~10권)을 한 번에 본다. 이걸 넘으면 옛 내용부터 잊는다.</div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="item-dot orange"></div>
+          <div>
+            <div class="item-title">🟠 메모리 (Memory) — 세션을 넘어 저장</div>
+            <div class="item-desc">대화창을 닫아도 핵심 정보를 따로 저장. 학습이 아니라 <strong>"메모장에 적어두기"</strong>에 가까움. 더 체계적인 건 다음 슬라이드의 <strong>프로젝트</strong> 기능.</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">VIZ — 세션 / 컨텍스트 / 메모리</div>
+        <div class="memory-viz">
+          <div class="session-box">
+            <div class="ctx-window">📐 컨텍스트 윈도우 (지금 보는 범위)</div>
+            <div class="msg-bubble faded">메시지 1 — 안녕 나는 관세사야…</div>
+            <div class="msg-bubble fading">메시지 2 — 이 양식으로…</div>
+            <div class="msg-bubble">메시지 3 — 우리 회사 규정은…</div>
+            <div class="msg-bubble">메시지 4 — 그래서 이 건은…</div>
+            <div class="msg-bubble">메시지 5 — 지금 입력 중</div>
+            <div style="text-align: center; font-size: 10px; color: var(--text-muted); margin-top: 6px; font-family: 'Space Mono', monospace;">↑ 오래된 건 흐려지며 잊힘</div>
+          </div>
+          <div>
+            <div class="memory-box">
+              <div class="memory-note">
+                <strong style="color: var(--accent3); font-size: 13px;">기억할 사실</strong><br>
+                · 이름: 김관세<br>
+                · 직업: 관세사<br>
+                · 말투: 정중<br>
+                <span style="font-size: 11px;">… 세션 종료 후에도 유지</span>
+              </div>
+            </div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px; text-align: center;">창을 닫아도<br>이건 살아남음</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. 프롬프트 -->
+  <div class="slide">
+    <div class="tag">1-3 · AI에게 일 시키는 법</div>
+    <h2>프롬프트 — AI에게 보내는 지시문</h2>
+    <div class="two-col tight">
+      <div>
+        <p class="lead" style="margin-bottom: 10px;">
+          <strong>프롬프트 = AI한테 일 시키는 말.</strong> 두 종류가 있다.
+        </p>
+        <div class="grid grid-2" style="gap: 10px; margin-bottom: 12px;">
+          <div class="card accent" style="padding: 14px 16px;">
+            <div class="card-label">시스템 프롬프트</div>
+            <div class="card-title" style="font-size: 15.5px;">배경 깔기</div>
+            <div class="card-desc" style="font-size: 12.5px; margin-top: 4px;">대화 시작 전 미리 깔아두는 지시문. 역할·말투·금지사항 등 행동 전반을 고정.</div>
+          </div>
+          <div class="card blue" style="padding: 14px 16px;">
+            <div class="card-label blue">유저 프롬프트</div>
+            <div class="card-title" style="font-size: 15.5px;">그때그때 요청</div>
+            <div class="card-desc" style="font-size: 12.5px; margin-top: 4px;">우리가 대화창에 직접 입력하는 메시지. 매 턴마다 보내는 요청.</div>
+          </div>
+        </div>
+        <div class="section-label muted" style="margin-bottom:6px;">좋은 프롬프트의 4요소</div>
+        <div class="grid grid-2" style="gap: 8px;">
+          <div class="card" style="padding: 10px 14px;"><strong>① 역할</strong> <span style="font-size: 12.5px; color: var(--text-muted);">"너는 ~전문가야"</span></div>
+          <div class="card" style="padding: 10px 14px;"><strong>② 맥락</strong> <span style="font-size: 12.5px; color: var(--text-muted);">"지금 ~상황이고"</span></div>
+          <div class="card" style="padding: 10px 14px;"><strong>③ 작업</strong> <span style="font-size: 12.5px; color: var(--text-muted);">"~를 해줘"</span></div>
+          <div class="card" style="padding: 10px 14px;"><strong>④ 형식</strong> <span style="font-size: 12.5px; color: var(--text-muted);">"결과는 ~형태로"</span></div>
+        </div>
+        <div class="highlight-box green" style="margin-top: 12px;">
+          💡 <strong>꿀팁</strong>: 프롬프트를 AI한테 짜달라고 하라. "내가 ~한 결과를 원해. 잘 처리하는 프롬프트를 만들어줘" — AI가 더 잘 짠다.
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">VIZ — Before / After</div>
+        <div class="compare-box bad" style="margin-bottom: 10px;">
+          <div class="compare-label bad">❌ 나쁜 프롬프트</div>
+          <div class="compare-text" style="font-family: 'Space Mono', monospace; font-size: 13px; padding: 8px 10px; background: var(--surface2); border-radius: 6px; color: var(--text-dim);">"마케팅 글 써줘"</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">→ 두루뭉술한 글, 어디 쓸지 모름</div>
+        </div>
+        <div class="compare-box good">
+          <div class="compare-label good">✓ 좋은 프롬프트</div>
+          <div class="compare-text good" style="font-family: 'Space Mono', monospace; font-size: 12px; padding: 8px 10px; background: #fff; border-radius: 6px; line-height: 1.7;">
+            "<span style="color: var(--accent2);">너는 30대 직장인을 타깃으로 하는 카페 마케터야</span> (역할).<br>
+            <span style="color: var(--accent2);">신메뉴 '얼그레이 라떼' 출시</span> (맥락).<br>
+            <span style="color: var(--accent2);">인스타 홍보용 글을 써줘</span> (작업).<br>
+            <span style="color: var(--accent2);">톤은 친근하게, 200자 이내, 이모지 2개 이내, 해시태그 5개</span> (형식)."
+          </div>
+          <div style="font-size: 12px; color: var(--accent); margin-top: 8px;">→ 바로 쓸 수 있는 결과물</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. 4단계 진화 -->
+  <div class="slide">
+    <div class="tag">1-4 · 도구의 진화</div>
+    <h2>AI를 쓰는 4단계 진화</h2>
+    <p class="lead" style="margin-bottom: 14px;">도구가 진화하면서 할 수 있는 일이 달라진다. 본인이 지금 어느 단계인지 확인해보자.</p>
+    <div class="stages">
+      <div class="stage stage-1">
+        <div class="stage-bar"></div>
+        <div class="stage-num">STAGE 01</div>
+        <div class="stage-name">일반 채팅</div>
+        <div class="stage-desc">글쓰기·질문·코드 짜기. 텍스트 입출력만.</div>
+        <div class="stage-meta">ChatGPT, Claude.ai</div>
+        <div style="margin-top: 8px; font-size: 11px; color: var(--accent); font-style: italic;">"똑똑한 친구한테 카톡"</div>
+      </div>
+      <div class="stage stage-2">
+        <div class="stage-bar"></div>
+        <div class="stage-num">STAGE 02</div>
+        <div class="stage-name">프로젝트</div>
+        <div class="stage-desc">내 맥락(역할·양식·자료)을 한 번 세팅 → 모든 대화에 자동 적용.</div>
+        <div class="stage-meta">Projects, GPTs</div>
+        <div style="margin-top: 8px; font-size: 11px; color: var(--accent); font-style: italic;">"인수인계 끝낸 비서"</div>
+      </div>
+      <div class="stage stage-3">
+        <div class="stage-bar"></div>
+        <div class="stage-num">STAGE 03</div>
+        <div class="stage-name">CLI 도구</div>
+        <div class="stage-desc">내 컴퓨터 파일 직접 다루기, 외부 서비스 연결.</div>
+        <div class="stage-meta">Claude Code, Gemini CLI</div>
+        <div style="margin-top: 8px; font-size: 11px; color: var(--accent2); font-style: italic;">"사무실 출입증 받은 비서"</div>
+      </div>
+      <div class="stage stage-4">
+        <div class="stage-bar"></div>
+        <div class="stage-num">STAGE 04</div>
+        <div class="stage-name">에이전트</div>
+        <div class="stage-desc">목표만 주면 AI가 스스로 행동·검토·반복.</div>
+        <div class="stage-meta">Claude Code, Cursor, Devin</div>
+        <div style="margin-top: 8px; font-size: 11px; color: var(--accent3); font-style: italic;">"알아서 일 끝내고 보고"</div>
+      </div>
+    </div>
+    <div class="highlight-box orange" style="margin-top: 16px;">
+      ⚠️ <strong>중요</strong>: 1 → 2 → 3 → 4 갈수록 강력하지만, <strong>검토 책임도 커진다.</strong> 강한 도구일수록 결과를 꼼꼼히 검토해야 한다.
+    </div>
+  </div>
+
+  <!-- 10. 일반 채팅 vs 프로젝트 -->
+  <div class="slide">
+    <div class="tag">1-4 · 도구의 진화 · 1→2단계</div>
+    <h2>일반 채팅 vs 프로젝트</h2>
+    <div class="compare">
+      <div class="compare-box bad">
+        <div class="compare-label bad">❌ 일반 채팅 — 매번 처음부터</div>
+        <ol style="margin-left: 18px; line-height: 2; font-size: 13.5px; color: var(--text-dim);">
+          <li>새 대화 시작</li>
+          <li>"나는 관세사야. 이런 양식으로 써줘. 우리 회사 규정은…"</li>
+          <li>AI 답변 받기</li>
+          <li>대화 끝, 창 닫기</li>
+          <li style="color: var(--accent3); font-weight: 700;">다음 날 → 다시 1번부터 반복 😩</li>
+        </ol>
+      </div>
+      <div class="compare-box good">
+        <div class="compare-label good">✓ 프로젝트 — 한 번 세팅, 평생 활용</div>
+        <ol style="margin-left: 18px; line-height: 2; font-size: 13.5px; color: var(--text);">
+          <li>프로젝트 만들기 (Projects / GPTs)</li>
+          <li>시스템 프롬프트 세팅 — 역할·말투·규칙</li>
+          <li>참고 파일 업로드 — 양식·규정집·매뉴얼</li>
+          <li style="color: var(--accent); font-weight: 700;">그 프로젝트 안의 <strong>모든 대화에 자동 적용</strong> ✨</li>
+        </ol>
+      </div>
+    </div>
+    <div class="highlight-box green" style="margin-top: 14px;">
+      💡 <strong>한 마디로</strong>: 프로젝트 = AI한테 내 상황을 미리 저장해두는 공간. <strong>매번 설명할 시간이 사라진다.</strong>
+    </div>
+  </div>
+
+  <!-- 11. GUI vs CLI -->
+  <div class="slide">
+    <div class="tag">1-4 · 도구의 진화 · 2→3단계</div>
+    <h2>GUI vs CLI</h2>
+    <p class="lead" style="margin-bottom: 12px;">비개발자에게 가장 낯선 개념. 하지만 어렵지 않다.</p>
+    <div class="compare">
+      <div class="compare-box bad">
+        <div class="compare-label bad">GUI — 우리가 평소에 쓰는 것</div>
+        <div class="compare-text">
+          <strong>G</strong>raphical <strong>U</strong>ser <strong>I</strong>nterface. 화면의 버튼·메뉴·아이콘을 마우스로 클릭. ChatGPT·Claude.ai 웹사이트 모두 GUI.
+        </div>
+        <div class="screen-mock">
+          <div class="screen-bar"><span class="screen-dot r"></span><span class="screen-dot y"></span><span class="screen-dot g"></span></div>
+          <div class="screen-body gui">
+            <div style="margin-bottom: 6px; color: #555;">💬 Claude.ai</div>
+            <span class="gui-btn">새 대화</span>
+            <span class="gui-btn">파일 업로드</span>
+            <span class="gui-btn">전송</span>
+          </div>
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">↑ 화면에 있는 기능만 사용 가능</div>
+      </div>
+      <div class="compare-box good">
+        <div class="compare-label good">CLI — 텍스트 명령으로 조작</div>
+        <div class="compare-text good">
+          <strong>C</strong>ommand <strong>L</strong>ine <strong>I</strong>nterface. 검은 창에 문자 입력하는 화면. <strong>Claude Code</strong>, Gemini CLI가 여기.
+        </div>
+        <div class="screen-mock">
+          <div class="screen-bar"><span class="screen-dot r"></span><span class="screen-dot y"></span><span class="screen-dot g"></span></div>
+          <div class="screen-body cli">
+            <div><span class="prompt">$</span> claude</div>
+            <div class="out">&gt; 이 폴더 정리해줘</div>
+            <div class="out">  ✓ 파일 28개 확인</div>
+            <div class="out">  ✓ 분류 완료</div>
+          </div>
+        </div>
+        <div style="font-size: 12px; color: var(--accent); margin-top: 8px;">↑ 내 컴퓨터 전체에 직접 접근</div>
+      </div>
+    </div>
+    <div class="highlight-box blue" style="margin-top: 12px;">
+      ⚡ <strong>비개발자도 쓸 수 있나?</strong> 명령어 외울 필요 없다. <strong>한국어로 말하면 AI가 알아서 해준다.</strong> 처음 설치만 한 번 도와주면 그 다음은 채팅과 똑같다.
+    </div>
+  </div>
+
+  <!-- 12. MCP -->
+  <div class="slide">
+    <div class="tag">1-5 · AI에 손발 달기</div>
+    <h2>MCP — AI를 외부 도구와 연결</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          MCP는 <em class="em2">AI와 외부 서비스를 잇는</em><br>표준 규격이다 (USB-C 같은 거)
+        </div>
+        <div class="compare">
+          <div class="compare-box bad" style="padding: 14px 16px;">
+            <div class="compare-label bad">❌ MCP 없을 때</div>
+            <div class="compare-text" style="font-size: 12.5px;">
+              나: "내일 10시에 미팅 잡아줘"<br>
+              AI: <span style="font-style: italic;">"일정 정보 알려주시면 정리해드릴게요"</span><br>
+              <span style="color: var(--text-muted); font-size: 11px;">(텍스트만 만듦, 직접 잡진 못함)</span>
+            </div>
+          </div>
+          <div class="compare-box good" style="padding: 14px 16px;">
+            <div class="compare-label good">✓ MCP 있을 때</div>
+            <div class="compare-text good" style="font-size: 12.5px;">
+              나: "내일 10시에 미팅 잡아줘"<br>
+              AI: <span style="color: var(--accent);">✓ 캘린더에 일정 추가 완료</span><br>
+              <span style="color: var(--accent); font-size: 11px;">(직접 행동함)</span>
+            </div>
+          </div>
+        </div>
+        <div class="highlight-box green" style="margin-top: 12px;">
+          🔌 <strong>개별 기능 = Tool</strong> · MCP는 그 Tool들을 잇는 표준. AI가 "지금 이 Tool을 써야겠다"고 스스로 판단해서 실행한다.
+        </div>
+        <div class="highlight-box blue" style="margin-top: 8px;">
+          ➡️ <strong>다음 슬라이드</strong>: Tool과 헷갈리기 쉬운 <strong>Skill</strong> — AI에게 "어떻게 일할지"를 가르치는 또 다른 방식.
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">VIZ — AI 중심의 도구 허브</div>
+        <div class="mcp-hub">
+          <div class="mcp-center">AI<br><span style="font-size: 9px; font-family: 'Space Mono', monospace; letter-spacing: 1px;">MCP</span></div>
+          <div class="mcp-node" style="top: 8%; left: 50%; transform: translateX(-50%);">📅 Calendar</div>
+          <div class="mcp-node" style="top: 30%; right: 5%;">📧 Gmail</div>
+          <div class="mcp-node" style="bottom: 30%; right: 5%;">💬 Slack</div>
+          <div class="mcp-node" style="bottom: 8%; left: 50%; transform: translateX(-50%);">🐙 GitHub</div>
+          <div class="mcp-node" style="bottom: 30%; left: 5%;">📝 Notion</div>
+          <div class="mcp-node" style="top: 30%; left: 5%;">📁 Files</div>
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px; text-align: center;">개별 기능 하나하나를 <strong>"툴(Tool)"</strong>이라 부른다</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15. Skill (NEW) -->
+  <div class="slide">
+    <div class="tag">1-5 · AI에 손발 달기</div>
+    <h2>Skill — AI에게 일하는 방식 가르치기</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          Tool이 <em class="em2">새 능력</em>이라면<br>
+          Skill은 <em class="em">새 일하는 방식</em>이다
+        </div>
+        <p class="lead" style="margin-bottom: 10px;">
+          <strong>Skill</strong> = "이런 요청이 오면 이 순서대로 처리해라"라고 미리 적어둔 작업 매뉴얼.
+          매번 똑같은 설명을 안 해도 되고, 한 번 만들어두면 호출만 하면 끝.
+        </p>
+        <table class="t">
+          <tr><th>구분</th><th>Tool (MCP)</th><th>Skill</th></tr>
+          <tr><td><strong>무엇</strong></td><td>새 <strong>능력</strong> 추가</td><td>새 <strong>프로세스</strong> 가르침</td></tr>
+          <tr><td><strong>비유</strong></td><td>망치·드라이버 (도구)</td><td>작업 매뉴얼 (지침서)</td></tr>
+          <tr><td><strong>예시</strong></td><td>"캘린더에 일정 추가"</td><td>"회의 잡기 순서: 참석자 → 빈시간 → 회의실 → 알림"</td></tr>
+        </table>
+        <div class="highlight-box green" style="margin-top: 12px;">
+          💡 <strong>핵심 효과</strong>: 누가 시켜도 같은 순서로 결과물이 나온다. <strong>품질 편차가 줄어든다.</strong>
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">언제 쓰면 좋은가</div>
+        <div class="item-list" style="margin-bottom: 14px;">
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot"></div>
+            <div class="item-desc" style="font-size: 13px;"><strong>반복되는 작업 패턴</strong>이 있을 때</div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot"></div>
+            <div class="item-desc" style="font-size: 13px;"><strong>정해진 절차</strong>가 있는 업무</div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot"></div>
+            <div class="item-desc" style="font-size: 13px;"><strong>특정 형식의 결과물</strong>을 자주 만들 때</div>
+          </div>
+        </div>
+        <div class="section-label muted" style="margin-bottom:8px;">실제 Skill 예시 (Claude Code 기본 제공)</div>
+        <div class="code-block" style="font-size: 12px; padding: 14px 18px;">
+<span class="code-comment"># 호출은 슬래시(/) 명령으로</span><br>
+<span class="h">/init</span> &nbsp;&nbsp;<span class="code-comment">→ 프로젝트 분석 + CLAUDE.md 자동 생성</span><br>
+<span class="h">/review</span> &nbsp;<span class="code-comment">→ 코드 보안·품질 검토</span><br>
+<span class="h">/security-review</span> &nbsp;<span class="code-comment">→ 취약점 집중 점검</span>
+        </div>
+        <div class="highlight-box blue" style="margin-top: 12px;">
+          🏢 <strong>회사 업무 응용</strong> · "검토 의견서 SOP", "신규 거래처 등록 절차", "월말 보고서 형식" — 회사 안의 정해진 절차들을 Skill로 만들면 누가 해도 같은 품질.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 16. CLAUDE.md & 마크다운 -->
+  <div class="slide">
+    <div class="tag">1-5 · AI에 손발 달기</div>
+    <h2>CLAUDE.md & 마크다운 — AI가 가장 잘 읽는 형식</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          새 대화창을 열어도<br><em class="em">자동으로 읽어오는</em> 사용설명서
+        </div>
+        <p class="lead" style="margin-bottom: 10px;">
+          매번 "나는 누구고, 우리 회사 규칙은…"을 반복할 필요 없음.
+        </p>
+        <div class="grid grid-2" style="gap: 10px; margin-bottom: 12px;">
+          <div class="card accent" style="padding: 12px 14px;">
+            <div class="card-label">📂 프로젝트별</div>
+            <div class="card-desc" style="font-size: 12px; margin-top: 4px;">폴더 안 <code>CLAUDE.md</code> → 해당 프로젝트만</div>
+          </div>
+          <div class="card blue" style="padding: 12px 14px;">
+            <div class="card-label blue">🌐 전역</div>
+            <div class="card-desc" style="font-size: 12px; margin-top: 4px;"><code>~/.claude/CLAUDE.md</code> → 모든 작업</div>
+          </div>
+        </div>
+        <div class="section-label muted" style="margin-bottom:6px;">CLAUDE.md 예시 (관세사)</div>
+        <div class="code-block" style="font-size: 11.5px; padding: 12px 16px; line-height: 1.7;">
+<span class="code-comment"># 나는 누구인가</span><br>
+관세사 사무소 담당자. 수입 식품 라벨 검토.<br><br>
+<span class="code-comment"># 참고 파일</span><br>
+- regulations/식품표시기준.md<br>
+- templates/검토의견서_양식.md<br><br>
+<span class="code-comment"># 답변 규칙</span><br>
+- 근거 조항 항상 명시<br>
+- 불확실하면 "확인 필요" 표시
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">🤔 왜 AI는 마크다운(.md)을 특히 잘 읽나?</div>
+        <p class="lead" style="font-size: 13px; margin-bottom: 10px;">
+          "워드나 한글로 쓰면 안 되나?" — 안 된다는 건 아니지만, <strong>MD가 압도적으로 잘 통한다.</strong> 이유 4가지.
+        </p>
+        <div class="item-list">
+          <div class="item" style="padding: 12px 14px;">
+            <div style="font-family: 'Space Mono', monospace; font-size: 13px; color: var(--accent); font-weight: 700; flex-shrink: 0; width: 22px;">①</div>
+            <div>
+              <div class="item-title" style="font-size: 13.5px;">구조가 명시적</div>
+              <div class="item-desc" style="font-size: 12px;"><code># 제목</code>, <code>## 부제목</code>, <code>- 목록</code>으로 계층이 분명. AI가 "여기가 중요" vs "여기는 부연"을 구분할 수 있다.</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 14px;">
+            <div style="font-family: 'Space Mono', monospace; font-size: 13px; color: var(--accent); font-weight: 700; flex-shrink: 0; width: 22px;">②</div>
+            <div>
+              <div class="item-title" style="font-size: 13.5px;">학습 데이터에 MD가 압도적으로 많다</div>
+              <div class="item-desc" style="font-size: 12px;">GitHub, 기술 문서, 위키, AI 회사 문서가 다 MD. AI한테는 가장 익숙한 모국어 같은 형식.</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 14px;">
+            <div style="font-family: 'Space Mono', monospace; font-size: 13px; color: var(--accent); font-weight: 700; flex-shrink: 0; width: 22px;">③</div>
+            <div>
+              <div class="item-title" style="font-size: 13.5px;">토큰 효율이 좋다</div>
+              <div class="item-desc" style="font-size: 12px;">Word/PDF는 안 보이는 서식 코드가 잔뜩 붙는다. MD는 순수 텍스트 → 같은 내용을 더 적은 토큰으로. 더 많이 담고 더 빠르다.</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 12px 14px;">
+            <div style="font-family: 'Space Mono', monospace; font-size: 13px; color: var(--accent); font-weight: 700; flex-shrink: 0; width: 22px;">④</div>
+            <div>
+              <div class="item-title" style="font-size: 13.5px;">AI가 출력하기에도 최적</div>
+              <div class="item-desc" style="font-size: 12px;">AI 답변을 MD로 받으면 사람이 보기에도 깔끔하고 AI가 다시 처리하기도 쉽다. <strong>양방향으로 좋은 형식.</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="highlight-box green" style="margin-top: 10px;">
+          💡 <strong>한 줄 요약</strong>: Word/한글이 사람한테 좋은 형식이라면, <strong>MD는 사람과 AI 둘 다한테 좋은 형식</strong>이다. AI랑 일할 자료는 가능한 한 MD로.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 14. 에이전트 -->
+  <div class="slide">
+    <div class="tag">1-4 · 도구의 진화 · 4단계</div>
+    <h2>에이전트 — AI가 스스로 일한다</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          채팅은 매번 사람이 말해야 한다.<br>
+          에이전트는 <em class="em3">목표만 주면 끝까지 스스로</em>.
+        </div>
+        <div class="compare" style="margin-top: 10px;">
+          <div class="compare-box bad" style="padding: 12px 14px;">
+            <div class="compare-label bad">채팅</div>
+            <div class="dialog" style="background: transparent; border: none; padding: 0; font-size: 12.5px;">
+              <div class="msg"><span class="me">나:</span> 코드 봐줘</div>
+              <div class="msg"><span class="ai">AI:</span> X줄 오타</div>
+              <div class="msg"><span class="me">나:</span> (수정) 또 에러</div>
+              <div class="msg"><span class="ai">AI:</span> Y 문제</div>
+              <div class="msg"><span class="me">나:</span> (또 수정...)</div>
+            </div>
+          </div>
+          <div class="compare-box good" style="padding: 12px 14px;">
+            <div class="compare-label good">에이전트</div>
+            <div class="dialog" style="background: transparent; border: none; padding: 0; font-size: 12.5px;">
+              <div class="msg"><span class="me">나:</span> 디버깅해줘</div>
+              <div class="msg" style="color: var(--accent);">AI: 분석 → 수정 → 실행<br>→ 에러 → 재수정 → 통과<br>→ <strong>완료 보고</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="highlight-box orange" style="margin-top: 12px;">
+          ⚠️ <strong>주의</strong>: 강력한 만큼 위험도 있다. 중요 작업 전엔 사람한테 묻거나, 권한을 제한하거나, 결과를 검토해야 한다.
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px; text-align: center;">VIZ — Think · Act · Observe 루프</div>
+        <div class="agent-loop">
+          <div class="loop-node n1">
+            <div class="lstep">① THINK</div>
+            <div>생각하기</div>
+            <div style="font-size: 10px; color: var(--text-muted); font-weight: 400;">다음 행동 결정</div>
+          </div>
+          <div class="loop-node n2">
+            <div class="lstep">② ACT</div>
+            <div>행동하기</div>
+            <div style="font-size: 10px; color: var(--text-muted); font-weight: 400;">툴 실행</div>
+          </div>
+          <div class="loop-node n3">
+            <div class="lstep">③ OBSERVE</div>
+            <div>관찰하기</div>
+            <div style="font-size: 10px; color: var(--text-muted); font-weight: 400;">결과 확인</div>
+          </div>
+          <div class="loop-arrow a1">↘</div>
+          <div class="loop-arrow a2">←</div>
+          <div class="loop-arrow a3">↖</div>
+        </div>
+        <div style="text-align: center; font-size: 12px; color: var(--text-dim); margin-top: 8px;">목표 달성될 때까지 자동 반복</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15. PART 02 헤더 -->
+  <div class="slide part-header">
+    <div class="part-num">— PART 02 —</div>
+    <h1>실제로 <span style="color:#7ec8a0">어디까지</span><br>가능한가</h1>
+    <p>직접 만들고 쓰고 있는 6가지 케이스.<br>모두 비개발자가 시작할 수 있는 것들이다.</p>
+  </div>
+
+  <!-- 19. CASE 01 -->
+  <div class="slide">
+    <div class="case-num">01</div>
+    <div class="tag blue">CASE 01 · 프로젝트 만들기 가이드</div>
+    <h2>프로젝트는 어떻게 만들고 다듬나</h2>
+    <p class="lead" style="margin-bottom: 12px;">
+      프로젝트는 <strong>지침 + 파일</strong> 두 부분으로 이루어진다. 청중이 가장 헷갈리는 부분이라 짚고 시연으로 들어가자.
+    </p>
+    <div class="two-col tight">
+      <div>
+        <div class="grid grid-2" style="gap: 10px; margin-bottom: 10px;">
+          <div class="card accent" style="padding: 14px 16px;">
+            <div class="card-label">📝 지침 (Instructions)</div>
+            <div class="card-title" style="font-size: 15.5px;">AI의 "어떻게 일할지"</div>
+            <div class="card-desc" style="font-size: 12.5px; margin-top: 6px; line-height: 1.8;">
+              · 역할 정의<br>
+              · 톤·말투<br>
+              · 출력 형식·구조<br>
+              · 작성 규칙<br>
+              · 결정 기준
+            </div>
+            <div style="font-size: 11px; color: var(--accent); margin-top: 6px; font-family: 'Space Mono', monospace;">→ 모든 대화에 자동 적용</div>
+          </div>
+          <div class="card blue" style="padding: 14px 16px;">
+            <div class="card-label blue">📁 파일 (Project Files)</div>
+            <div class="card-title" style="font-size: 15.5px;">AI의 참고 자료</div>
+            <div class="card-desc" style="font-size: 12.5px; margin-top: 6px; line-height: 1.8;">
+              · 양식 (template)<br>
+              · 규정·매뉴얼<br>
+              · 과거 사례<br>
+              · 용어집·기준표
+            </div>
+            <div style="font-size: 11px; color: var(--accent2); margin-top: 6px; font-family: 'Space Mono', monospace;">→ 필요할 때 AI가 찾아본다</div>
+          </div>
+        </div>
+        <div class="section-label muted" style="margin-bottom:6px;">우리 품의 프로젝트의 경우</div>
+        <div class="card" style="padding: 12px 16px; margin-bottom: 10px;">
+          <div style="font-family: 'Space Mono', monospace; font-size: 12px; line-height: 2; color: var(--text);">
+            📝 <strong>지침</strong>: 퍼포먼스 마케터 역할 + 작성 규칙 + 톤<br>
+            📁 <strong>파일 1</strong>: 월계획_품의_양식.md<br>
+            📁 <strong>파일 2</strong>: 마감_품의_양식.md
+          </div>
+        </div>
+        <div class="highlight-box orange">
+          ⚠️ <strong>주의</strong> · 지침이 너무 길면 핵심이 묻힌다. <strong>규칙 4~6개</strong> 정도가 가장 잘 먹힘.
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:6px;">⚒️ AI와 함께 만들기 — 한 번에 완벽 X, 반복</div>
+        <div class="flow-steps" style="margin-bottom: 12px;">
+          <div class="flow-step"><div class="step-num">01</div><div><div class="step-title">AI한테 초안 부탁하기</div><div class="step-desc">"~한 프로젝트 만들려고 해. 지침 초안 짜줘. 빠진 정보 있으면 물어봐"</div></div></div>
+          <div class="flow-step"><div class="step-num">02</div><div><div class="step-title">붙여넣고 일단 써보기</div><div class="step-desc">완벽하지 않아도 OK. 결과를 보는 게 핵심</div></div></div>
+          <div class="flow-step"><div class="step-num">03</div><div><div class="step-title">결과 보고 한 줄씩 다듬기</div><div class="step-desc">마음에 안 든 부분 → 지침에 한 줄 추가. 반복</div></div></div>
+          <div class="flow-step"><div class="step-num">04</div><div><div class="step-title">반복되는 자료는 파일로</div><div class="step-desc">"이 양식대로"가 잘 안 먹히면 → 양식 파일을 첨부</div></div></div>
+        </div>
+        <div class="section-label muted" style="margin-bottom:6px;">🔧 실제로 이렇게 고친다 (예시)</div>
+        <div class="compare" style="gap: 10px;">
+          <div class="compare-box bad" style="padding: 10px 14px;">
+            <div class="compare-label bad" style="margin-bottom: 6px;">결과가 이래서 불만</div>
+            <div class="compare-text" style="font-size: 12px;">
+              표가 줄글로 나옴<br>
+              말투가 너무 정중함<br>
+              숫자에 단위가 없음
+            </div>
+          </div>
+          <div class="compare-box good" style="padding: 10px 14px;">
+            <div class="compare-label good" style="margin-bottom: 6px;">지침에 한 줄 추가</div>
+            <div class="compare-text good" style="font-size: 12px;">
+              "결과는 항상 표로"<br>
+              "간결한 톤, 격식체 X"<br>
+              "숫자는 단위 명시"
+            </div>
+          </div>
+        </div>
+        <div style="margin-top: 12px; padding: 12px 18px; background: var(--text); border-radius: 10px; color: #fff; text-align: center;">
+          <div style="font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 4px; color: rgba(255,255,255,0.5); margin-bottom: 4px;">NEXT</div>
+          <strong style="font-size: 14px; color: #6fcf97;">▶ 실제로 만든 프로젝트 라이브 시연</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 20. CASE 02 -->
+  <div class="slide">
+    <div class="case-num">02</div>
+    <div class="tag blue">CASE 02 · Karpathy 패턴</div>
+    <h2>LLM Wiki — 살아있는 지식 베이스</h2>
+    <p class="lead" style="margin-bottom: 10px;">
+      <strong>LLM이 영구적인 위키를 직접 쓰고 유지한다.</strong> 일반 RAG와는 본질적으로 다르다.
+    </p>
+    <div class="compare" style="margin-bottom: 12px;">
+      <div class="compare-box bad" style="padding: 14px 18px;">
+        <div class="compare-label bad">❌ 일반 RAG / NotebookLM 식</div>
+        <div class="compare-text" style="font-size: 13px;">
+          질문 → 원본 청크 검색 → 매번 새로 합성<br>
+          <strong>지식이 누적되지 않음</strong> — 같은 질문도 매번 처음부터<br>
+          5개 문서를 종합해야 하면 매번 다시 찾고 다시 엮어야 함
+        </div>
+      </div>
+      <div class="compare-box good" style="padding: 14px 18px;">
+        <div class="compare-label good">✓ LLM Wiki</div>
+        <div class="compare-text good" style="font-size: 13px;">
+          새 소스가 들어오면 LLM이 <strong>위키 자체를 갱신</strong><br>
+          교차참조·요약·모순 표시가 이미 정리돼 있음<br>
+          <strong>소스가 쌓일수록 위키가 풍성해진다</strong> (compounding)
+        </div>
+      </div>
+    </div>
+    <div class="two-col tight">
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">🏗️ 아키텍처 — 3 Layers</div>
+        <div class="item-list">
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot"></div>
+            <div>
+              <div class="item-title">① Raw sources — 원본 컬렉션</div>
+              <div class="item-desc">기사·논문·노트·이미지. <strong>불변</strong>, LLM은 읽기만</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot blue"></div>
+            <div>
+              <div class="item-title">② The wiki — .md 파일 묶음</div>
+              <div class="item-desc">요약·엔티티·개념·종합 페이지. <strong>LLM이 전부 작성·유지</strong>. 사람은 읽기만</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot orange"></div>
+            <div>
+              <div class="item-title">③ Schema — CLAUDE.md</div>
+              <div class="item-desc">위키 구조·규칙·워크플로우 정의. <strong>LLM을 사서(Librarian)로</strong> 만드는 설정 파일</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">⚙️ 운영 — 3 Operations</div>
+        <div class="item-list">
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot"></div>
+            <div>
+              <div class="item-title">Ingest — 새 소스 통합</div>
+              <div class="item-desc">읽기 → 요약 → 관련 페이지 10~15개 일괄 업데이트 → index/log 갱신</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot blue"></div>
+            <div>
+              <div class="item-title">Query — 질문</div>
+              <div class="item-desc">위키에 질문 → 인용 포함 답. <strong>좋은 답은 다시 위키 페이지로 저장</strong> → 탐색도 누적</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot orange"></div>
+            <div>
+              <div class="item-title">Lint — 주기 점검</div>
+              <div class="item-desc">모순 · 구식 주장 · 고아 페이지 · 누락 교차참조를 LLM이 자가 점검·보완</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-2" style="gap: 10px; margin-top: 10px;">
+      <div class="highlight-box green">
+        🛠️ <strong>구축</strong>: Obsidian + Claude Code · "Obsidian = IDE, LLM = 작가, 위키 = 코드베이스"
+      </div>
+      <div class="highlight-box blue">
+        📚 <strong>활용</strong>: 개인 지식관리 · 연구 deep-dive · 책 노트 · 팀 위키 · 경쟁분석
+      </div>
+    </div>
+    <div style="margin-top: 8px; font-size: 10.5px; color: var(--text-muted); text-align: right; font-family: 'Space Mono', monospace;">
+      출처 — Andrej Karpathy, gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
+    </div>
+  </div>
+
+  <!-- 21. CASE 03 -->
+  <div class="slide">
+    <div class="case-num">03</div>
+    <div class="tag blue">CASE 03</div>
+    <h2>AI로 주간 업무 운영 — 본인 케이스</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          업무 운영의 모든 흐름을<br>
+          <em class="em">자연어 한 줄로</em>
+        </div>
+        <div class="section-label muted" style="margin-bottom:6px; margin-top: 12px;">시스템 구성 4가지</div>
+        <div class="item-list">
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot"></div>
+            <div>
+              <div class="item-title">📝 Obsidian + MD 파일</div>
+              <div class="item-desc">프로젝트 · 주간 업무 · 할 일 템플릿을 마크다운으로 관리</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot blue"></div>
+            <div>
+              <div class="item-title">🔄 Git 동기화</div>
+              <div class="item-desc">업무 노트북 2대 사이 자동 동기화</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot orange"></div>
+            <div>
+              <div class="item-title">🤖 Claude Code + MCP</div>
+              <div class="item-desc">vault 폴더 직접 다루기 (네이티브) + <strong>MCP로 사내 툴 접근</strong> (Jira · Slack · 캘린더 등)</div>
+            </div>
+          </div>
+          <div class="item" style="padding: 10px 14px;">
+            <div class="item-dot"></div>
+            <div>
+              <div class="item-title">⚡ 반복 업무는 Skill로</div>
+              <div class="item-desc">자주 하는 작업을 미리 정의 → 호출 한 줄로 끝</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">💎 실제로 쓰는 Skill 3가지</div>
+        <div class="card accent" style="padding: 14px 16px; margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+            <div class="card-label">🌅 모닝 스킬</div>
+            <code style="font-family: 'Space Mono', monospace; font-size: 11px; color: var(--accent); background: var(--accent-soft); padding: 2px 6px; border-radius: 4px;">/morning</code>
+          </div>
+          <div class="card-title" style="font-size: 15.5px;">하루 시작 자동 정리</div>
+          <div class="card-desc" style="margin-top: 4px; font-size: 12.5px;">
+            오늘 캘린더 일정 취합 → 미팅별 컨텍스트 정리 → 오늘 할 일에 자동 추가
+          </div>
+        </div>
+        <div class="card blue" style="padding: 14px 16px; margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+            <div class="card-label blue">📝 회의록 정리 스킬</div>
+            <code style="font-family: 'Space Mono', monospace; font-size: 11px; color: var(--accent2); background: var(--accent2-soft); padding: 2px 6px; border-radius: 4px;">/meeting</code>
+          </div>
+          <div class="card-title" style="font-size: 15.5px;">녹음 → 정형 포맷</div>
+          <div class="card-desc" style="margin-top: 4px; font-size: 12.5px;">
+            녹음·받아쓰기 던지면 → 주제·참석자·논의·결정·액션 아이템 포맷으로 정리 후 저장
+          </div>
+        </div>
+        <div class="card orange" style="padding: 14px 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+            <div class="card-label orange">📊 주간업무 작성 스킬</div>
+            <code style="font-family: 'Space Mono', monospace; font-size: 11px; color: var(--accent3); background: var(--accent3-soft); padding: 2px 6px; border-radius: 4px;">/weekly</code>
+          </div>
+          <div class="card-title" style="font-size: 15.5px;">이번 주 한 일 → 주간 보고 초안</div>
+          <div class="card-desc" style="margin-top: 4px; font-size: 12.5px;">
+            이번 주 할 일·회의록·git 로그 종합 → 정해진 주간업무록 포맷으로 초안 자동 작성
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 22. CASE 04 -->
+  <div class="slide">
+    <div class="case-num">04</div>
+    <div class="tag blue">CASE 04</div>
+    <h2>대시보드 만들기 (+ 공개 URL로 공유)</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          데이터 시각화 화면을 <em class="em">말로 만들고</em><br>
+          원하면 <em class="em2">공개 URL로 공유</em>까지
+        </div>
+        <p class="lead" style="margin-bottom: 10px;">
+          <strong>문제</strong>: 엑셀 데이터를 보기 좋게 시각화하고 싶지만 디자인·코딩 못함. 만든 걸 공유하기도 번거로움.<br>
+          <strong>해결</strong>: AI가 HTML로 만들고, 원하면 GitHub Pages로 무료 배포.
+        </p>
+        <div class="card" style="margin-bottom: 10px;">
+          <div class="card-label muted">가능한 것들</div>
+          <div class="card-desc" style="line-height: 2; margin-top: 4px;">업무 KPI 대시보드 · 매출/지표 차트 · 발표 자료 · 팀 가이드 페이지 · 개인 포트폴리오</div>
+        </div>
+        <div class="highlight-box green">
+          🎯 <strong>이 발표 자료</strong>도 이 방식으로 만들고 공개 URL로 배포됨.
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:6px;">📊 만들기</div>
+        <div class="flow-steps" style="margin-bottom: 12px;">
+          <div class="flow-step"><div class="step-num">01</div><div><div class="step-title">원하는 화면을 말로</div><div class="step-desc">"월별 매출 막대그래프, 작년 대비 비교, 차분한 톤"</div></div></div>
+          <div class="flow-step"><div class="step-num">02</div><div><div class="step-title">Claude Code가 HTML 생성</div><div class="step-desc">브라우저로 열면 바로 보임</div></div></div>
+          <div class="flow-step"><div class="step-num">03</div><div><div class="step-title">수정도 말로</div><div class="step-desc">"색 바꿔", "평균선 추가" → 즉시 반영</div></div></div>
+        </div>
+        <div class="section-label muted" style="margin-bottom:6px;">🌐 공개 URL로 공유 <span style="color: var(--text-muted); font-weight: 400;">(선택)</span></div>
+        <div style="background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 6px; font-family: 'Space Mono', monospace; font-size: 11.5px; flex-wrap: wrap;">
+            <span class="badge green">📝 HTML</span>
+            <span style="color: var(--accent);">→</span>
+            <span class="badge blue">🐙 GitHub</span>
+            <span style="color: var(--accent);">→</span>
+            <span class="badge orange">🚀 GitHub Pages</span>
+            <span style="color: var(--accent);">→</span>
+            <span class="badge green">🌐 URL</span>
+          </div>
+        </div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="step-num">04</div><div><div class="step-title">GitHub에 업로드</div><div class="step-desc">AI가 알려주는 명령어 몇 줄</div></div></div>
+          <div class="flow-step"><div class="step-num">05</div><div><div class="step-title">GitHub Pages 연결</div><div class="step-desc">설정에서 클릭 몇 번으로 배포</div></div></div>
+          <div class="flow-step"><div class="step-num">06</div><div><div class="step-title">공개 URL 완성 → 누구든 접근</div><div class="step-desc">팀 공유 · 발표 자료 링크 · 외부 협업</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 20. CASE 05 -->
+  <div class="slide">
+    <div class="case-num">05</div>
+    <div class="tag blue">CASE 05</div>
+    <h2>크롬 확장 만들기</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          브라우저에 내가 원하는<br><em class="em2">기능을 직접 추가</em>한다
+        </div>
+        <p class="lead" style="margin-bottom: 10px;">
+          <strong>문제</strong>: 자주 가는 웹사이트에 "이런 버튼이 있으면 좋겠는데" 싶은 게 있다.<br>
+          <strong>해결</strong>: AI한테 설명하면 크롬 확장을 만들어준다.
+        </p>
+        <div class="card blue">
+          <div class="card-label blue">만들 수 있는 것들</div>
+          <div class="card-desc" style="line-height: 2; margin-top: 4px;">
+            ✓ 특정 사이트에서 정보 자동 추출 → 클립보드<br>
+            ✓ 자주 쓰는 문구 빠른 입력 버튼<br>
+            ✓ 페이지 내용 요약 버튼<br>
+            ✓ 광고/방해 요소 자동 숨기기
+          </div>
+        </div>
+        <div class="highlight-box blue" style="margin-top: 10px;">
+          ⏱️ <strong>시간</strong> · 간단한 거 30분~1시간 / 복잡한 거 반나절
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:8px;">사용 예</div>
+        <div class="dialog" style="margin-bottom: 12px;">
+          <div class="msg"><span class="me">나:</span> 관세청 사이트에서 HS코드 검색 결과를 표로 정리해서 클립보드에 복사하는 버튼 만들어줘</div>
+          <div class="msg"><span class="ai">Claude Code:</span> <span style="color: var(--accent);">✓ manifest.json + JS 파일 생성</span></div>
+        </div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="step-num">01</div><div><div class="step-title">원하는 기능 설명</div><div class="step-desc">"이 사이트에서 ~하면 ~되게"</div></div></div>
+          <div class="flow-step"><div class="step-num">02</div><div><div class="step-title">Claude Code가 파일 생성</div><div class="step-desc">개발 지식 없이 코드 완성</div></div></div>
+          <div class="flow-step"><div class="step-num">03</div><div><div class="step-title">크롬에 직접 설치</div><div class="step-desc">폴더를 크롬 확장 페이지에 드래그</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 24. CASE 06 (구 CASE 07) -->
+  <div class="slide">
+    <div class="case-num">06</div>
+    <div class="tag blue">CASE 06</div>
+    <h2>비개발자가 서비스를 만든다</h2>
+    <div class="two-col tight">
+      <div>
+        <div class="big-point">
+          코딩을 몰라도<br><em class="em">실제 서비스를 혼자 만들고 배포</em>
+        </div>
+        <div style="margin-bottom: 10px;">
+          <span class="badge green">Claude Code</span>
+          <span class="badge blue">VSCode</span>
+          <span class="badge orange">Vercel</span>
+        </div>
+        <div class="highlight-box green" style="margin-bottom: 10px;">
+          🌱 <strong>MVP</strong> = Minimum Viable Product<br>
+          완벽하지 않아도 되는, <strong>"일단 돌아가는 첫 번째 버전".</strong> 처음부터 완벽하게 말고, 핵심만 돌게 → 써보면서 → 고친다.
+        </div>
+        <div class="card orange">
+          <div class="card-label orange">현실적인 조언</div>
+          <div class="card-desc" style="line-height: 1.9; margin-top: 4px;">
+            ✓ 첫 결과물은 못생기고 버그도 있다. <strong>정상이다.</strong><br>
+            ✓ 막히면 "왜 안 되는지 같이 봐줘"<br>
+            ✓ 두 번째부터 훨씬 빨라진다<br>
+            ⚠️ 보안·결제·개인정보는 전문가 도움 필요
+          </div>
+        </div>
+      </div>
+      <div class="flow-steps">
+        <div class="flow-step"><div class="step-num">01</div><div><div class="step-title">정의</div><div class="step-desc">"어떤 사람의 어떤 문제를 해결하는 서비스인가"</div></div></div>
+        <div class="flow-step"><div class="step-num">02</div><div><div class="step-title">설명</div><div class="step-desc">Claude Code에 기능·화면·동작을 한국어로 설명</div></div></div>
+        <div class="flow-step"><div class="step-num">03</div><div><div class="step-title">반복</div><div class="step-desc">만들고 → 써보고 → 고치고. 에러는 메시지 통째로 붙여넣기</div></div></div>
+        <div class="flow-step"><div class="step-num">04</div><div><div class="step-title">배포</div><div class="step-desc">Vercel에 올려서 진짜 URL로 공개</div></div></div>
+        <div class="flow-step"><div class="step-num">05</div><div><div class="step-title">개선</div><div class="step-desc">사용자 피드백 받아 기능 추가/수정</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 26. AI 시대 마인드셋 (NEW) -->
+  <div class="slide">
+    <div class="tag orange">MINDSET</div>
+    <h2>AI 시대 마인드셋</h2>
+    <p class="lead" style="margin-bottom: 16px;">
+      "<strong>지식 20% · 의지 80%</strong>" — 재능이 아니라 호기심의 차이.
+    </p>
+    <div class="grid grid-2" style="gap: 14px;">
+      <div class="mind-card accent">
+        <div class="mind-head">
+          <div class="mind-emoji">🌱</div>
+          <div>
+            <div class="mind-num">01</div>
+            <div class="mind-title">귀납적으로 배워라</div>
+          </div>
+        </div>
+        <div class="mind-desc">
+          <strong>연역적(개념부터 다 배우기)</strong>은 늦다. <strong>귀납적(일단 해보면서 패턴 발견)</strong>으로.
+          문제를 풀어보고 해결하면서 필요한 지식만 얻는다.
+        </div>
+      </div>
+      <div class="mind-card blue">
+        <div class="mind-head">
+          <div class="mind-emoji">🔥</div>
+          <div>
+            <div class="mind-num">02</div>
+            <div class="mind-title">호기심 &gt; 재능</div>
+          </div>
+        </div>
+        <div class="mind-desc">
+          AI 활용은 <strong>지식 20%, 의지 80%</strong>다.
+          "이게 가능할까?" 떠올렸을 때 <strong>일단 해보는 사람</strong>이 빠르게 간다.
+        </div>
+      </div>
+      <div class="mind-card orange">
+        <div class="mind-head">
+          <div class="mind-emoji">🧪</div>
+          <div>
+            <div class="mind-num">03</div>
+            <div class="mind-title">가설 · 검증 · 반복</div>
+          </div>
+        </div>
+        <div class="mind-desc">
+          가설 떠올리기 → 하나씩 해보기 → 안 되면 다른 가설.
+          <strong>끝까지 시도하는 역량</strong>이 가장 중요해진다.
+        </div>
+      </div>
+      <div class="mind-card dark">
+        <div class="mind-head">
+          <div class="mind-emoji">🤖</div>
+          <div>
+            <div class="mind-num">04</div>
+            <div class="mind-title">몰라도 OK</div>
+          </div>
+        </div>
+        <div class="mind-desc">
+          모르는 건 Claude Code한테 물어보면 된다. <strong>"컴퓨터의 모든 작업을 AI한테 맡긴다"</strong>고 생각하기.
+          막혀도 막힌 게 아니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 27. 내 업무에 적용하는 법 (NEW) -->
+  <div class="slide">
+    <div class="tag orange">APPLY</div>
+    <h2>내 업무에 적용하는 법 — 쪼개고 분류하기</h2>
+    <p class="lead" style="margin-bottom: 14px;">
+      큰 일을 통째로 AI에 던지면 막막하다. <strong>쪼개고 → 분류하면</strong> 길이 보인다.
+    </p>
+    <div class="two-col tight">
+      <div>
+        <div class="section-label muted" style="margin-bottom:6px;">STEP 1 · 작업 쪼개기</div>
+        <div class="big-point" style="font-size: 17px; margin-bottom: 10px;">
+          작업 덩어리를 <em class="em">실행 단위</em>로 쪼개라<br>
+          <span style="font-size: 13px; color: var(--text-dim); font-weight: 400;">입출력을 한 줄로 쓸 수 있을 때까지</span>
+        </div>
+        <div class="split-chain">
+          <div class="split-big">"주간 리포트 작성"</div>
+          <div class="split-arrow">↓ 쪼개기</div>
+          <div class="split-items">
+            · <span class="det">데이터 쿼리 작성</span><br>
+            · <span class="det">이상치 탐지</span><br>
+            · <span class="det">차트 생성</span><br>
+            · <span class="non">원인 해석</span><br>
+            · <span class="non">문장 작성 · 톤 조절</span><br>
+            · <span class="det">페이지 게시</span>
+          </div>
+        </div>
+        <div class="section-label muted" style="margin-top: 14px; margin-bottom: 6px;">분류 — 결정론적 vs 비결정론적</div>
+        <div class="compare" style="gap: 8px;">
+          <div class="compare-box" style="padding: 10px 14px; border-color: var(--accent2); background: var(--accent2-soft);">
+            <div class="compare-label" style="color: var(--accent2);">결정론적</div>
+            <div class="compare-text" style="font-size: 12px; color: var(--text);">
+              같은 입력 → 같은 출력<br>
+              <strong>예</strong>: 쿼리, 차트, 게시<br>
+              → <strong>코드·스크립트·Skill</strong>로 구현
+            </div>
+          </div>
+          <div class="compare-box" style="padding: 10px 14px; border-color: var(--accent3); background: var(--accent3-soft);">
+            <div class="compare-label" style="color: var(--accent3);">비결정론적</div>
+            <div class="compare-text" style="font-size: 12px; color: var(--text);">
+              맥락·판단·표현 필요<br>
+              <strong>예</strong>: 해석, 문장 작성<br>
+              → <strong>AI 프롬프트</strong>로 처리
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label muted" style="margin-bottom:6px;">STEP 2 · 각 작업마다 3가지 질문</div>
+        <div class="dtree">
+          <div class="dt-row">
+            <div class="dt-q">
+              <div class="dt-q-num">Q1</div>
+              <div class="dt-q-text">내가 결과를 <strong>검증</strong>할 수 있나?<br><span style="font-size: 11px; color: var(--text-muted);">AI가 틀려도 알아챌 수 있는가</span></div>
+            </div>
+            <div class="dt-no">
+              <div class="dt-no-arrow">NO →</div>
+              <div class="dt-no-text">본질적 사람 영역<br>또는 내 성장 기회</div>
+            </div>
+          </div>
+          <div class="dt-yes">YES ↓</div>
+          <div class="dt-row">
+            <div class="dt-q">
+              <div class="dt-q-num">Q2</div>
+              <div class="dt-q-text">이 작업이 <strong>반복</strong>되나?<br><span style="font-size: 11px; color: var(--text-muted);">한 번뿐 vs 계속 할 일</span></div>
+            </div>
+            <div class="dt-no">
+              <div class="dt-no-arrow">NO →</div>
+              <div class="dt-no-text">한 번이면<br>그냥 직접 해</div>
+            </div>
+          </div>
+          <div class="dt-yes">YES ↓</div>
+          <div class="dt-row">
+            <div class="dt-q">
+              <div class="dt-q-num">Q3</div>
+              <div class="dt-q-text">필요한 정보를 <strong>문서화</strong> 가능?<br><span style="font-size: 11px; color: var(--text-muted);">= 결정론적인가</span></div>
+            </div>
+            <div class="dt-no">
+              <div class="dt-no-arrow">NO →</div>
+              <div class="dt-no-text">AI가 초안<br>사람이 다듬기</div>
+            </div>
+          </div>
+          <div class="dt-yes">YES ↓</div>
+          <div class="dt-final">
+            🎯 AI 완전 자동화 (사람 개입 없이)
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 27. MVP로 만들기 -->
+  <div class="slide">
+    <div class="tag orange">MVP</div>
+    <h2>작게 시작 — MVP로 만들기</h2>
+    <p class="lead">
+      처음부터 완벽 X. <strong>"일단 돌아가는 첫 버전"</strong>부터 만들고 → 써보고 → 1개씩 추가.
+      만들면서 <strong>AI한테 계속 되묻는 게 핵심</strong>.
+    </p>
+    <div class="two-col tight">
+      <div>
+        <div class="section-label orange">🤖 AI한테 되묻는 질문</div>
+        <div class="card orange" style="margin-bottom: 16px;">
+          <div style="font-family: 'Space Mono', monospace; font-size: 13px; line-height: 2.1; color: var(--text);">
+            "지금 MVP인가? 너무 많이 만들고 있지 않아?"<br>
+            "이거 빼도 되는 거 아니야?"<br>
+            "지금 수준에서 부족한 핵심은?"<br>
+            "다음에 추가할 1가지만 골라줘"
+          </div>
+        </div>
+        <div class="section-label">🌱 만드는 흐름</div>
+        <div class="flow-steps">
+          <div class="flow-step"><div class="step-num">01</div><div><div class="step-title">가장 작은 1가지 기능부터</div><div class="step-desc">전체가 아니라 핵심 한 줄</div></div></div>
+          <div class="flow-step"><div class="step-num">02</div><div><div class="step-title">일단 만들고 써본다</div><div class="step-desc">완벽하지 않아도 OK</div></div></div>
+          <div class="flow-step"><div class="step-num">03</div><div><div class="step-title">부족한 거 1개 추가</div><div class="step-desc">AI한테 우선순위 물어보기</div></div></div>
+          <div class="flow-step"><div class="step-num">04</div><div><div class="step-title">다시 써본다 → 반복</div><div class="step-desc">매번 "지금 MVP인가" 점검</div></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-label blue">🧱 구현 형태 — 복잡도 순</div>
+        <p class="lead" style="font-size: 13px; margin-bottom: 10px;">가벼운 것부터 → 필요해지면 더 큰 형태로.</p>
+        <table class="t">
+          <tr>
+            <th style="width: 40%;">형태</th>
+            <th>설명</th>
+            <th style="width: 24%;">시간</th>
+          </tr>
+          <tr><td><strong>💬 프롬프트</strong></td><td>단순 채팅, 1회성</td><td>1분</td></tr>
+          <tr><td><strong>📁 프로젝트</strong></td><td>시스템 프롬프트 + 파일</td><td>15분</td></tr>
+          <tr><td><strong>⚡ 스킬</strong></td><td>반복 작업 매뉴얼 (Claude Code)</td><td>30분~1시간</td></tr>
+          <tr><td><strong>🔌 MCP 연결</strong></td><td>외부 시스템 (Jira·Slack 등)</td><td>1~2시간</td></tr>
+          <tr><td><strong>🧩 크롬 확장</strong></td><td>브라우저에 기능 추가</td><td>30분~반나절</td></tr>
+          <tr><td><strong>🐍 코드 스크립트</strong></td><td>Python·JS — 결정론적 작업</td><td>1시간~반나절</td></tr>
+          <tr><td><strong>🔄 워크플로우 자동화</strong></td><td>Make·Zapier·n8n (no-code)</td><td>1~2시간</td></tr>
+          <tr><td><strong>🌐 웹 서비스</strong></td><td>Vercel 배포 → 진짜 서비스</td><td>반나절~수일</td></tr>
+        </table>
+        <div class="highlight-box green" style="margin-top: 12px;">
+          💡 <strong>처음부터 8번 만들려 하지 마라.</strong> 1~3번부터. 진짜 필요해지면 그때 4~8번으로.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 28. 지금부터 할 3가지 (최종 슬라이드) -->
+  <div class="slide">
+    <div class="tag orange">START</div>
+    <h2>지금부터 할 3가지</h2>
+    <p class="lead" style="margin-bottom: 20px;">
+      오늘 본 거 다 좋아 보이지? 어디부터 시작하지?<br>
+      <strong>이 3가지면 충분해.</strong>
+    </p>
+    <div class="grid grid-3" style="gap: 16px;">
+      <div class="mind-card accent" style="padding: 24px 22px;">
+        <div class="mind-head">
+          <div class="mind-emoji">🤔</div>
+          <div>
+            <div class="mind-num">STEP 01</div>
+            <div class="mind-title">반복되는 작업 찾기</div>
+          </div>
+        </div>
+        <div class="mind-desc">
+          매일·매주 반복하는 업무 중 <strong>AI한테 시킬 만한 거</strong> 하나 골라라.<br>
+          회의록 정리, 보고서 초안, 데이터 정리, 답장 같은 것.
+        </div>
+      </div>
+      <div class="mind-card blue" style="padding: 24px 22px;">
+        <div class="mind-head">
+          <div class="mind-emoji">🔬</div>
+          <div>
+            <div class="mind-num">STEP 02</div>
+            <div class="mind-title">AI랑 같이 연구하기</div>
+          </div>
+        </div>
+        <div class="mind-desc">
+          AI한테 물어보면서 시도하라. <strong>가설 → 시도 → 다른 가설 → 다시 시도.</strong><br>
+          막힐 때도 AI한테 같이 풀어달라고.
+        </div>
+      </div>
+      <div class="mind-card orange" style="padding: 24px 22px;">
+        <div class="mind-head">
+          <div class="mind-emoji">🚀</div>
+          <div>
+            <div class="mind-num">STEP 03</div>
+            <div class="mind-title">실행해보기</div>
+          </div>
+        </div>
+        <div class="mind-desc">
+          완벽하게 하려 하지 말고 <strong>일단 해본다.</strong><br>
+          MVP 한 번 돌아가는 걸 만들고 거기서 개선.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="nav">
+  <button class="nav-btn" onclick="changeSlide(-1)">←</button>
+  <button class="nav-btn" onclick="changeSlide(1)">→</button>
+</div>
+<div class="slide-counter" id="counter">1 / 28</div>
+<div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+<script>
+  let current = 0;
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+
+  function updateSlide() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+    document.getElementById('progressBar').style.width = `${((current + 1) / total) * 100}%`;
+  }
+
+  function changeSlide(dir) {
+    current = Math.max(0, Math.min(total - 1, current + dir));
+    updateSlide();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown', ' '].includes(e.key)) changeSlide(1);
+    if (['ArrowLeft', 'ArrowUp'].includes(e.key)) changeSlide(-1);
+  });
+
+  updateSlide();
+</script>
+</body>
+</html>
